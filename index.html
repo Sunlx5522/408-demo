@@ -3,38 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>x86-64 物理地址空间、字段划分与主机桥路由仿真</title>
+  <title>存储系统的结构演示</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: radial-gradient(circle at 20% 0%, #0f1b33 0%, #050814 55%, #03050c 100%);
-      color: #e2e8f0;
+      background: linear-gradient(180deg, #ffffff 0%, #f4f7fb 100%);
+      color: #0f172a;
     }
     .font-mono {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
     }
     .glass-panel {
-      background: rgba(11, 18, 34, 0.84);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(56, 189, 248, 0.16);
-      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.6), 0 14px 36px -12px rgba(0, 0, 0, 0.7);
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(6, 182, 212, 0.28);
+      box-shadow: 0 1px 0 rgba(217, 4, 121, 0.12), 0 10px 28px -12px rgba(15, 23, 42, 0.14);
     }
     .zone-btn {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
       transition: all 0.18s ease;
     }
     .zone-btn:hover {
-      border-color: rgba(56, 189, 248, 0.55);
-      background: rgba(15, 29, 56, 0.9);
+      border-color: #06b6d4;
+      background: #f0fdfa;
       transform: translateY(-1px);
     }
     .zone-btn.is-active {
-      border-color: var(--glow, #38bdf8);
-      box-shadow: 0 0 18px -4px var(--glow, #38bdf8);
-      background: rgba(15, 29, 56, 0.95);
+      border-color: var(--glow, #0096c7);
+      box-shadow: 0 0 0 1px var(--glow, #0096c7), 0 6px 18px -6px var(--glow, #0096c7);
+      background: #ffffff;
     }
     .zone-size,
     .zone-addr,
@@ -54,30 +54,45 @@
       width: 100%;
       height: 4px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.28);
+      background: #e2e8f0;
       outline: none;
       cursor: ew-resize;
     }
     .zone-slider::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: var(--glow, #38bdf8);
-      border: 2px solid #020617;
+      border: 2px solid #ffffff;
       box-shadow: 0 0 8px var(--glow, #38bdf8);
       cursor: ew-resize;
     }
     .zone-slider::-moz-range-thumb {
-      width: 12px;
-      height: 12px;
+      width: 13px;
+      height: 13px;
       border-radius: 50%;
       background: var(--glow, #38bdf8);
-      border: 2px solid #020617;
+      border: 2px solid #ffffff;
       box-shadow: 0 0 8px var(--glow, #38bdf8);
       cursor: ew-resize;
     }
+    [class~="text-white"] { color: #0f172a !important; }
+    [class~="text-slate-100"], [class~="text-slate-200"] { color: #1e293b !important; }
+    [class~="text-slate-300"], [class~="text-slate-400"] { color: #64748b !important; }
+    [class~="text-cyan-200"], [class~="text-cyan-300"] { color: #0e7490 !important; }
+    [class~="text-sky-300"] { color: #0369a1 !important; }
+    [class~="text-violet-300"] { color: #6d28d9 !important; }
+    [class~="text-amber-300"] { color: #b45309 !important; }
+    [class~="text-emerald-300"] { color: #047857 !important; }
+    [class~="text-fuchsia-300"] { color: #a21caf !important; }
+    [class~="bg-slate-950"], [class~="bg-slate-950/90"], [class~="bg-slate-950/60"],
+    [class~="bg-slate-900"], [class~="bg-slate-900/80"] { background-color: #f8fafc !important; }
+    [class~="bg-slate-800/60"] { background-color: #f1f5f9 !important; }
+    [class~="border-slate-800"], [class~="border-slate-800/80"], [class~="border-slate-800/90"],
+    [class~="border-slate-700"], [class~="border-slate-700/60"] { border-color: #cbd5e1 !important; }
+    #reclaim-wrap { display: none; }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -88,13 +103,13 @@
         <div class="flex items-center gap-3 min-w-0">
           <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0"></div>
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">x86-64 物理地址空间、字段划分与主机桥路由仿真</h1>
+            <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight">存储系统的结构演示</h1>
             <span class="text-[11px] font-mono text-cyan-300/80">字长32位 · 按字节编址</span>
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-2 shrink-0">
           <div class="inline-flex bg-slate-950/90 p-0.5 rounded-xl border border-cyan-500/30" role="group" aria-label="架构视图切换">
-            <button id="btn-arch-x86" type="button" class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 transition">现代 x86-64</button>
+            <button id="btn-arch-x86" type="button" class="px-2.5 py-1 text-xs font-mono font-bold rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-400/50 transition">现代 x86</button>
             <button id="btn-arch-408" type="button" class="px-2.5 py-1 text-xs font-mono font-semibold rounded-lg text-slate-400 hover:text-white border border-transparent transition">408 教材简化版</button>
           </div>
           <div id="reclaim-wrap" class="inline-flex bg-slate-950/90 p-0.5 rounded-xl border border-slate-800" role="group" aria-label="内存回收开关">
@@ -128,8 +143,8 @@
     </header>
 
     <!-- 6 大完整物理地址区间快捷切换（34位地址线 = 16GB 完整物理地址空间，激活时显示拖动条） -->
-    <nav id="nav-x86" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 items-start" aria-label="六大物理地址区间">
-      <div id="case-low" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#38bdf8">
+    <nav id="nav-x86" class="flex flex-wrap gap-2 items-start" aria-label="物理地址区间">
+      <div id="case-low" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#0284c7">
         <div class="flex items-center justify-between gap-1">
           <span id="lbl-low" class="text-[11px] font-bold text-sky-300">低端 DRAM (0~3G)</span>
           <span class="zone-size font-mono text-[10px] text-sky-400/90">1.50G</span>
@@ -140,7 +155,7 @@
         </div>
       </div>
 
-      <div id="case-mmio" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#a78bfa">
+      <div id="case-mmio" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#7c3aed">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[11px] font-bold text-violet-300">低端 MMIO (32位)</span>
           <span class="zone-size font-mono text-[10px] text-violet-400/90">3.25G</span>
@@ -151,7 +166,7 @@
         </div>
       </div>
 
-      <div id="case-rom" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#fbbf24">
+      <div id="case-rom" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#d97706">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[11px] font-bold text-amber-300">BIOS ROM (2MB)</span>
           <span class="zone-size font-mono text-[10px] text-amber-400/90">2 MB</span>
@@ -162,7 +177,7 @@
         </div>
       </div>
 
-      <div id="case-high" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#22d3ee">
+      <div id="case-high" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#0891b2">
         <div class="flex items-center justify-between gap-1">
           <span id="lbl-high" class="text-[11px] font-bold text-cyan-300">高端 DRAM (4~8G)</span>
           <span class="zone-size font-mono text-[10px] text-cyan-400/90">5.00G</span>
@@ -173,7 +188,7 @@
         </div>
       </div>
 
-      <div id="case-remap" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#34d399">
+      <div id="case-remap" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#059669">
         <div class="flex items-center justify-between gap-1">
           <span id="lbl-remap" class="text-[11px] font-bold text-emerald-300">重映射 DRAM (8~9G)</span>
           <span class="zone-size font-mono text-[10px] text-emerald-400/90">8.25G</span>
@@ -184,7 +199,7 @@
         </div>
       </div>
 
-      <div id="case-high-mmio" role="button" tabindex="0" class="zone-btn text-left rounded-xl px-2.5 py-2 cursor-pointer select-none" style="--glow:#e879f9">
+      <div id="case-high-mmio" role="button" tabindex="0" class="zone-btn flex-1 min-w-[140px] text-center rounded-xl px-3 py-2 cursor-pointer select-none" style="--glow:#d90479">
         <div class="flex items-center justify-between gap-1">
           <span class="text-[11px] font-bold text-fuchsia-300">高端 MMIO (64位)</span>
           <span class="zone-size font-mono text-[10px] text-fuchsia-400/90">12.25G</span>
